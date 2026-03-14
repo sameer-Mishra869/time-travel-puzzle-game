@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHRONO SAVIOR · time defender</title>
+  <!-- Fonts & base styling -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* ========== SAME FUTURISTIC STYLES (with additions) ========== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: radial-gradient(ellipse at 30% 40%, #0a0f1e, #010101);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      font-family: 'Rajdhani', sans-serif; padding: 16px; position: relative; overflow-x: hidden;
+    }
+    body::before {
+      content: ""; position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(0, 255, 255, 0.05) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(0, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 50px 50px; pointer-events: none; z-index: 0;
+      animation: drift 40s linear infinite;
+    }
+    @keyframes drift { 0% { transform: translate(0, 0); } 100% { transform: translate(20px, 20px); } }
+
+    /* Welcome overlay */
+    .welcome-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.95); backdrop-filter: blur(20px);
+      display: flex; align-items: center; justify-content: center; z-index: 1000;
+      transition: opacity 0.5s ease;
+    }
+    .welcome-card {
+      background: #0a1a2f; border: 3px solid #0cf; border-radius: 40px;
+      padding: 40px 30px; max-width: 500px; width: 90%; box-shadow: 0 0 60px #0cf;
+      text-align: center; color: #e0f0ff;
+    }
+    .welcome-card h2 {
+      font-size: 2.5rem; font-family: 'Orbitron'; margin-bottom: 15px;
+      text-shadow: 0 0 15px #0cf;
+    }
+    .welcome-card .uni {
+      font-size: 1.4rem; letter-spacing: 3px; color: #ffd966; margin-bottom: 30px;
+    }
+    .welcome-card input {
+      background: #11223b; border: 2px solid #6cf; border-radius: 50px;
+      padding: 15px 25px; width: 100%; margin: 10px 0; font-size: 1.2rem;
+      color: white; outline: none;
+    }
+    .welcome-card button {
+      background: #0cf; border: none; border-radius: 60px; padding: 18px 40px;
+      font-size: 1.5rem; font-weight: 900; color: #0a1a2f; margin-top: 25px;
+      cursor: pointer; box-shadow: 0 0 30px #0cf; transition: 0.2s;
+    }
+    .welcome-card button:hover { transform: scale(1.05); background: #ffd966; }
+
+    .chrono-container {
+      position: relative; z-index: 10; max-width: 1100px; width: 100%;
+      background: rgba(8, 20, 40, 0.65); backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(0, 255, 255, 0.3);
+      box-shadow: 0 0 40px rgba(0, 180, 255, 0.3), 0 0 10px rgba(0, 255, 255, 0.5) inset;
+      border-radius: 32px; padding: 28px 24px; color: #b0f0ff; transition: all 0.3s ease;
+      display: none; /* hidden until welcome done */
+    }
+    .header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      border-bottom: 2px solid #0cf; padding-bottom: 15px; margin-bottom: 25px;
+      font-family: 'Orbitron', monospace;
+    }
+    .title-section {
+      text-align: left;
+    }
+    .title {
+      font-size: 2.5rem; font-weight: 900; text-transform: uppercase; letter-spacing: 6px;
+      background: linear-gradient(45deg, #a0f0ff, #ffb8ff, #a0f0ff);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      text-shadow: 0 0 10px #0cf, 0 0 30px #0cf; animation: glitch 3s infinite;
+    }
+    .uni-sub {
+      font-size: 1.1rem; letter-spacing: 3px; color: #ffd966; margin-top: 5px;
+    }
+    @keyframes glitch {
+      0%, 100% { transform: skew(0deg, 0deg); opacity: 1; }
+      95% { transform: skew(2deg, 1deg); opacity: 0.9; text-shadow: -3px 0 cyan, 3px 0 magenta; }
+      97% { transform: skew(-2deg, -1deg); text-shadow: 3px 0 cyan, -3px 0 magenta; }
+    }
+    .era-badge {
+      background: #001c28; border: 1px solid #0cf; border-radius: 40px; padding: 8px 20px;
+      font-weight: 700; font-size: 1.2rem; box-shadow: 0 0 15px #0cf; letter-spacing: 2px;
+    }
+    .status-panel {
+      display: flex; gap: 30px; flex-wrap: wrap; background: rgba(0, 20, 40, 0.7);
+      border-radius: 40px; padding: 16px 24px; margin-bottom: 30px; border: 1px solid #1fa;
+      backdrop-filter: blur(5px);
+    }
+    .stat { flex: 1 1 200px; }
+    .stat-label {
+      font-size: 0.9rem; text-transform: uppercase; letter-spacing: 3px;
+      color: #9fd9ff; margin-bottom: 6px;
+    }
+    .progress-bar-bg {
+      background: #112f44; height: 18px; border-radius: 30px; overflow: hidden;
+      box-shadow: 0 0 10px #0cf inset;
+    }
+    .progress-fill {
+      height: 100%; width: 30%; background: linear-gradient(90deg, #ffb86b, #ff5e7d);
+      box-shadow: 0 0 20px #ff3b6f; border-radius: 30px; transition: width 0.4s ease;
+    }
+    .energy-fill { background: linear-gradient(90deg, #0cf, #6f0, #ffd966); box-shadow: 0 0 20px #0cf; }
+    .value-text { font-size: 1.4rem; font-weight: 700; margin-left: 10px; display: inline-block; }
+    /* ----- achievement badges (including new base-complete badge) ----- */
+    .badge-row {
+      display: flex; gap: 15px; justify-content: center; margin-top: 15px; margin-bottom: 5px;
+    }
+    .badge {
+      width: 45px; height: 45px; border-radius: 50%; background: #0a1e2e;
+      border: 2px solid #3cf; display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem; filter: grayscale(0.5); opacity: 0.5; transition: 0.2s;
+      box-shadow: 0 0 10px #0cf;
+    }
+    .badge.completed {
+      filter: grayscale(0); opacity: 1; border-color: #ffd966; box-shadow: 0 0 30px #ffd966;
+    }
+    .badge.premium { border-color: #f6f; }
+    .badge.premium.completed { border-color: #ffb3ff; box-shadow: 0 0 30px #ffb3ff; }
+    .badge.allbase { border-color: #ffaa00; } /* new badge for completing all base missions */
+    .badge.allbase.completed { border-color: #ffdd44; box-shadow: 0 0 30px #ffaa00; }
+    /* ------------------------------ */
+    .story-panel {
+      background: rgba(0, 0, 0, 0.45); border: 3px solid #0cf; border-radius: 30px;
+      padding: 30px 28px; margin-bottom: 30px;
+      box-shadow: 0 0 40px rgba(0, 255, 255, 0.3), inset 0 0 20px rgba(0, 255, 255, 0.2);
+      font-size: 1.3rem; line-height: 1.6; min-height: 200px; text-shadow: 0 0 5px #0cf;
+      word-break: break-word; position: relative;
+    }
+    .story-panel::after {
+      content: "▌"; animation: blink 1s infinite; opacity: 0.7; margin-left: 6px;
+      font-size: 1.8rem; color: #0cf;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+    .choices-area {
+      display: flex; flex-wrap: wrap; gap: 18px; margin-bottom: 30px; justify-content: center;
+    }
+    .choice-btn {
+      background: transparent; border: 2px solid #0cf; color: #d0f0ff;
+      font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 1.2rem;
+      padding: 16px 28px; border-radius: 60px; backdrop-filter: blur(12px); cursor: pointer;
+      flex: 1 1 200px; text-transform: uppercase; letter-spacing: 2px; transition: 0.25s;
+      box-shadow: 0 0 15px transparent;
+    }
+    .choice-btn:hover:not(:disabled) {
+      background: #0cf; color: #0a0f1e; border-color: #f0f;
+      box-shadow: 0 0 40px #0cf, 0 0 60px #f0f; transform: scale(1.04); font-weight: 900;
+    }
+    .choice-btn.hint-btn {
+      background: #2a1e4a; border-color: #f6f; flex: 0 1 auto; padding: 12px 28px;
+    }
+    .choice-btn.hint-btn:hover {
+      background: #f6f; border-color: #0cf; box-shadow: 0 0 40px #f6f;
+    }
+    .choice-btn:disabled {
+      opacity: 0.4; cursor: not-allowed; border-color: #666; filter: grayscale(0.6);
+    }
+    /* mission grid in hub */
+    .mission-grid {
+      display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; margin: 25px 0;
+    }
+    .mission-card {
+      background: #02121f; border: 2px solid #0cf; border-radius: 30px; padding: 25px 15px;
+      flex: 1 1 200px; text-align: center; box-shadow: 0 0 25px #0cf;
+      transition: 0.2s; opacity: 0.9;
+    }
+    .mission-card.completed { border-color: #6f0; box-shadow: 0 0 40px #6f0; opacity: 1; }
+    .mission-card.premium { border-color: #f6f; }
+    .mission-card.premium.completed { border-color: #ffb3ff; box-shadow: 0 0 40px #ffb3ff; }
+    .mission-card.locked { filter: grayscale(0.8); opacity: 0.5; border-color: #666; }
+    .mission-card h3 { font-size: 1.8rem; margin-bottom: 15px; font-family: 'Orbitron'; }
+    .mission-card button {
+      background: transparent; border: 2px solid #0cf; color: #0cf; font-size: 1.2rem;
+      padding: 10px 20px; border-radius: 40px; cursor: pointer; font-weight: bold;
+      transition: 0.2s;
+    }
+    .mission-card button:hover:not(:disabled) { background: #0cf; color: #000; box-shadow: 0 0 30px #0cf; }
+    .mission-card button:disabled { opacity: 0.3; border-color: gray; }
+    /* store panel */
+    .store-panel {
+      background: #0a0f2a; border: 2px solid gold; border-radius: 40px; padding: 20px 25px;
+      margin: 20px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      box-shadow: 0 0 30px gold;
+    }
+    .store-panel h2 { color: #ffd966; font-size: 1.8rem; }
+    .buy-btn {
+      background: #f0b000; border: none; color: #0a0f1e; font-weight: 900;
+      font-size: 1.5rem; padding: 12px 35px; border-radius: 50px; cursor: pointer;
+      box-shadow: 0 0 30px #ffd966; transition: 0.2s;
+    }
+    .buy-btn:hover { background: #ffd966; transform: scale(1.05); box-shadow: 0 0 50px gold; }
+    .buy-btn:disabled { opacity: 0.3; pointer-events: none; }
+    /* timeline nodes */
+    .timeline-grid {
+      display: flex; justify-content: space-between; gap: 10px; margin-top: 25px; margin-bottom: 20px;
+    }
+    .timeline-node {
+      background: #031a24; border: 1px solid #0cf; border-radius: 30px; padding: 12px 0;
+      text-align: center; font-weight: bold; font-size: 1.2rem; width: 100%;
+      opacity: 0.5; transition: 0.3s; box-shadow: 0 0 10px #0cf;
+    }
+    .timeline-node.active { opacity: 1; background: #0a2e3f; border-color: #ff99ff; box-shadow: 0 0 30px #ff99ff; color: #fff; transform: translateY(-5px); }
+    .timeline-node.completed { border-color: #6f0; box-shadow: 0 0 30px #6f0; opacity: 0.9; }
+    .log-panel {
+      background: rgba(0, 10, 25, 0.7); border-radius: 20px; padding: 15px 20px;
+      border-left: 8px solid #0cf; margin: 25px 0 20px; font-size: 1.0rem;
+      font-family: 'Rajdhani', monospace; display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap;
+    }
+    #logMessage { color: #9eefff; font-style: italic; letter-spacing: 1px; }
+    .reset-btn {
+      background: transparent; border: 2px solid #ff5e7d; color: #ffb6c1; padding: 10px 28px;
+      border-radius: 40px; font-weight: 700; font-size: 1.2rem; cursor: pointer;
+      transition: 0.2s; box-shadow: 0 0 10px #ff5e7d;
+    }
+    .reset-btn:hover { background: #ff5e7d; color: #000; border-color: #fff; box-shadow: 0 0 50px #ff5e7d; }
+    footer { text-align: center; color: #458; font-size: 0.85rem; margin-top: 10px; }
+    .glowing-dot {
+      display: inline-block; width: 12px; height: 12px; background: #0cf; border-radius: 50%;
+      margin: 0 6px; box-shadow: 0 0 15px #0cf; animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0% { opacity: 0.4; transform: scale(0.9); } 100% { opacity: 1; transform: scale(1.2); } }
+  </style>
+</head>
+<body>
+  <!-- Welcome Overlay -->
+  <div class="welcome-overlay" id="welcomeOverlay">
+    <div class="welcome-card">
+      <h2>⏳ CHRONO SAVIOR</h2>
+      <div class="uni">ITM SKILLS UNIVERSITY</div>
+      <p style="margin-bottom: 20px;">Enter your details to begin</p>
+      <input type="text" id="playerName" placeholder="Your name" value="Guardian">
+      <input type="text" id="playerBirth" placeholder="Birth date (optional)" value="21-04-1995">
+      <button id="startGameBtn">▶ ENTER TIMELINE</button>
+    </div>
+  </div>
+
+  <!-- Main Game Container (hidden initially) -->
+  <div class="chrono-container" id="gameContainer">
+    <div class="header">
+      <div class="title-section">
+        <div class="title">◈ CHRONO·SAVIOR ◈</div>
+        <div class="uni-sub">ITM SKILLS UNIVERSITY</div>
+      </div>
+      <div class="era-badge" id="eraDisplay">HUB</div>
+    </div>
+
+    <div class="status-panel">
+      <div class="stat">
+        <div class="stat-label">⏣ PARADOX LEVEL</div>
+        <div class="progress-bar-bg"><div class="progress-fill" id="paradoxFill" style="width: 22%;"></div></div>
+        <span class="value-text" id="paradoxValue">22%</span>
+      </div>
+      <div class="stat">
+        <div class="stat-label">⚡ CHRONO-ENERGY</div>
+        <div class="progress-bar-bg"><div class="progress-fill energy-fill" id="energyFill" style="width: 85%;"></div></div>
+        <span class="value-text" id="energyValue">85%</span>
+      </div>
+    </div>
+
+    <!-- Achievement badges (includes new all-base badge) -->
+    <div class="badge-row">
+      <div class="badge" id="badgePast" title="Past mission (1923)">🔴</div>
+      <div class="badge" id="badgePresent" title="Present mission (2026)">🟢</div>
+      <div class="badge" id="badgeFuture" title="Future mission (2749)">🔵</div>
+      <div class="badge allbase" id="badgeAllBase" title="All base missions completed">🏆</div>
+      <div class="badge premium" id="badgePremium" title="Premium Nexus">💎</div>
+    </div>
+
+    <!-- main story area (dynamic) -->
+    <div class="story-panel" id="storyText">
+      Temporal hub standing by. Select a mission.
+    </div>
+
+    <!-- dynamic content: either mission cards or choice buttons -->
+    <div id="dynamicContent" class="choices-area"></div>
+
+    <!-- timeline nodes (updated years) -->
+    <div class="timeline-grid" id="timelineGrid">
+      <div class="timeline-node" id="nodePast">𐄹 1923 · PAST</div>
+      <div class="timeline-node" id="nodePresent">𐄹 2026 · NOW</div>
+      <div class="timeline-node" id="nodeFuture">𐄹 2749 · FUTURE</div>
+      <div class="timeline-node" id="nodeVoid">⍟ VICTORY</div>
+    </div>
+
+    <div class="log-panel">
+      <span id="logMessage">📡 Awaiting orders, Guardian.</span>
+      <button class="reset-btn" id="resetBtn">⟲ RESET TIMELINE</button>
+    </div>
+    <footer>⚠️ complete missions · premium nexus ₹100 ⚠️</footer>
+  </div>
+
+  <script>
+    (function() {
+      // ---------- PLAYER DATA ----------
+      let playerName = "Guardian";
+      let playerBirth = "";
+
+      // Welcome screen handling
+      const welcome = document.getElementById('welcomeOverlay');
+      const gameContainer = document.getElementById('gameContainer');
+      const nameInput = document.getElementById('playerName');
+      const birthInput = document.getElementById('playerBirth');
+      const startBtn = document.getElementById('startGameBtn');
+
+      startBtn.addEventListener('click', () => {
+        playerName = nameInput.value.trim() || "Guardian";
+        playerBirth = birthInput.value.trim() || "";
+        welcome.style.opacity = '0';
+        setTimeout(() => {
+          welcome.style.display = 'none';
+          gameContainer.style.display = 'block';
+          // Update log with player name
+          state.log = `Welcome, ${playerName}. Your journey begins.`;
+          refreshUI();
+        }, 500);
+      });
+
+      // ---------- GAME STATE ----------
+      let state = {
+        location: 'hub',               // 'hub' or mission id or stage id
+        paradox: 22,
+        energy: 85,
+        missions: {                    // true when completed
+          past: false,
+          present: false,
+          future: false,
+          premium: false
+        },
+        premiumPurchased: false,        // whether user paid ₹100
+        log: 'Welcome, Guardian. Three fractures in time.'
+      };
+
+      // load from localStorage
+      function loadState() {
+        try {
+          const saved = localStorage.getItem('chronoSaviorState');
+          if (saved) {
+            const obj = JSON.parse(saved);
+            if (obj.missions) state.missions = obj.missions;
+            if (obj.premiumPurchased !== undefined) state.premiumPurchased = obj.premiumPurchased;
+            if (obj.paradox !== undefined) state.paradox = obj.paradox;
+            if (obj.energy !== undefined) state.energy = obj.energy;
+          }
+        } catch (e) {}
+      }
+      function saveState() {
+        localStorage.setItem('chronoSaviorState', JSON.stringify({
+          missions: state.missions,
+          premiumPurchased: state.premiumPurchased,
+          paradox: state.paradox,
+          energy: state.energy
+        }));
+      }
+
+      // ---------- HELPER FUNCTIONS ----------
+      function clamp(val, min, max) { return Math.min(max, Math.max(min, val)); }
+
+      // Update UI meters, era badge, log, timeline nodes, and achievement badges
+      function refreshUI() {
+        document.getElementById('paradoxFill').style.width = state.paradox + '%';
+        document.getElementById('paradoxValue').innerText = state.paradox + '%';
+        document.getElementById('energyFill').style.width = state.energy + '%';
+        document.getElementById('energyValue').innerText = state.energy + '%';
+        document.getElementById('eraDisplay').innerText = 
+          state.location === 'hub' ? 'HUB' : 
+          state.location === 'past' ? 'PAST MISSION' :
+          state.location === 'present' ? 'PRESENT MISSION' :
+          state.location === 'future' ? 'FUTURE MISSION' :
+          state.location.startsWith('premium') ? 'PREMIUM NEXUS' : 'VICTORY';
+        document.getElementById('logMessage').innerText = '📡 ' + state.log + (playerName ? ` (${playerName})` : '');
+
+        // Update timeline nodes
+        const pastNode = document.getElementById('nodePast');
+        const presentNode = document.getElementById('nodePresent');
+        const futureNode = document.getElementById('nodeFuture');
+        const victoryNode = document.getElementById('nodeVoid');
+        [pastNode, presentNode, futureNode, victoryNode].forEach(n => {
+          n.classList.remove('active', 'completed');
+        });
+
+        if (state.location === 'past' || state.location.startsWith('past')) pastNode.classList.add('active');
+        else if (state.location === 'present' || state.location.startsWith('present')) presentNode.classList.add('active');
+        else if (state.location === 'future' || state.location.startsWith('future')) futureNode.classList.add('active');
+        else if (state.location === 'victory' || (state.missions.past && state.missions.present && state.missions.future)) victoryNode.classList.add('active');
+
+        if (state.missions.past) pastNode.classList.add('completed');
+        if (state.missions.present) presentNode.classList.add('completed');
+        if (state.missions.future) futureNode.classList.add('completed');
+        if (state.missions.past && state.missions.present && state.missions.future) 
+          victoryNode.classList.add('completed');
+
+        // Update achievement badges
+        const badgePast = document.getElementById('badgePast');
+        const badgePresent = document.getElementById('badgePresent');
+        const badgeFuture = document.getElementById('badgeFuture');
+        const badgeAllBase = document.getElementById('badgeAllBase');
+        const badgePremium = document.getElementById('badgePremium');
+        badgePast.classList.toggle('completed', state.missions.past);
+        badgePresent.classList.toggle('completed', state.missions.present);
+        badgeFuture.classList.toggle('completed', state.missions.future);
+        // All base missions completed (without premium)
+        const allBaseDone = state.missions.past && state.missions.present && state.missions.future;
+        badgeAllBase.classList.toggle('completed', allBaseDone);
+        badgePremium.classList.toggle('completed', state.missions.premium);
+
+        saveState();
+      }
+
+      // Check game over conditions
+      function checkGameOver() {
+        if (state.paradox >= 90) {
+          alert('⚠️ PARADOX CRITICAL – REALITY COLLAPSE. You lose. Restart?');
+          resetGame();
+          return true;
+        } else if (state.energy <= 0) {
+          alert('💀 CHRONO-ENERGY DEPLETED – Stranded in time. Reset.');
+          resetGame();
+          return true;
+        }
+        return false;
+      }
+
+      // ---------- HINT SYSTEM ----------
+      const hints = {
+        pastIntro: "The agent's death might be a fixed point – but intervening could create a paradox.",
+        pastProtect: "Erasing memories costs energy but might stabilise the timeline.",
+        pastLetDie: "Retrieving the prototype could salvage the mission.",
+        pastCapture: "Taking him to 1945 will spike paradox – maybe not wise.",
+        pastSuccess: "You've done it. Return to hub.",
+        pastSuccessAlt: "Prototype secured. Return to hub.",
+        pastFail: "Maybe try a different approach next time.",
+
+        presentIntro: "Each choice leads to a different branch. Think about long-term consequences.",
+        presentHelp: "The cult might grow if you don't infiltrate.",
+        presentDelete: "Backups can be destroyed – that's the safest.",
+        presentArrest: "Project Chronos is dangerous – sabotaging it may be necessary.",
+        presentSuccess: "Stable present. Return.",
+        presentFail: "Failure. Try again.",
+
+        futureIntro: "Shutting down with force costs lots of energy, reversing polarity is risky.",
+        futureShutdown: "Emergency repairs might fix it.",
+        futureReverse: "Sealing the wormhole is safer than leaving it.",
+        futureSuccess: "Future stabilised. Return.",
+        futureFail: "Better luck next loop.",
+
+        premiumIntro: "The Nexus is a convergence of all timelines. Every decision echoes.",
+        premiumMerge: "Merging requires low paradox. Watch your energy.",
+        premiumSever: "Severing may cost energy but reduce paradox.",
+        premiumSuccess: "You mastered the Nexus. Reality thanks you."
+      };
+
+      function showHint(stageId) {
+        if (!stageId) return;
+        const hint = hints[stageId] || "No hint for this stage. Trust your instincts.";
+        state.energy = clamp(state.energy - 2, 0, 100);
+        state.log = "🔍 HINT: " + hint;
+        refreshUI();
+        checkGameOver();
+      }
+
+      // ---------- MISSION DEFINITIONS (including premium) ----------
+      const missionStages = {
+        pastIntro: {
+          id: 'pastIntro',
+          desc: '∆ 1923, CHICAGO ∆\nA temporal agent is about to be assassinated. If he dies, his future invention never exists. How do you proceed?',
+          choices: [
+            { text: 'PROTECT the agent', nextStage: 'pastProtect', paradoxDelta: 8, energyDelta: -10, log: 'You intervene.' },
+            { text: 'LET HIM DIE (fixed point)', nextStage: 'pastLetDie', paradoxDelta: -3, energyDelta: -2, log: 'Paradox dips slightly.' },
+            { text: 'CAPTURE him', nextStage: 'pastCapture', paradoxDelta: 18, energyDelta: -15, log: 'Rogue action.' }
+          ]
+        },
+        pastProtect: {
+          id: 'pastProtect',
+          desc: 'You save the agent, but gangsters spot you. A photo is taken – anachronism. Paradox rises.',
+          choices: [
+            { text: 'ERASE witness memories', nextStage: 'pastSuccess', paradoxDelta: 12, energyDelta: -20, log: 'Memories wiped. Mission success?', success: true },
+            { text: 'FLEE immediately', nextStage: 'pastFail', paradoxDelta: 10, energyDelta: -12, log: 'You escape but leave evidence. Mission failed.' }
+          ]
+        },
+        pastLetDie: {
+          id: 'pastLetDie',
+          desc: 'The agent falls. His prototype sparks; a local picks it up. New unstable branch.',
+          choices: [
+            { text: 'RETRIEVE prototype', nextStage: 'pastSuccessAlt', paradoxDelta: 10, energyDelta: -8, log: 'Prototype secured. Timeline stable?', success: true },
+            { text: 'RETURN to hub', nextStage: 'pastFail', paradoxDelta: 5, energyDelta: -4, log: 'You leave the artifact behind. Failure.' }
+          ]
+        },
+        pastCapture: {
+          id: 'pastCapture',
+          desc: 'You capture the agent and jump to 1945. Massive paradox spike!',
+          choices: [
+            { text: 'RELEASE him in 1945', nextStage: 'pastFail', paradoxDelta: 25, energyDelta: -30, log: 'Disaster. Mission failed.' }
+          ]
+        },
+        pastSuccess: {
+          id: 'pastSuccess',
+          desc: 'Memory wipe successful. The timeline holds – no major paradox. You have stabilized the past fracture.',
+          choices: [
+            { text: 'RETURN TO HUB (mission complete)', nextStage: 'hub', paradoxDelta: 0, energyDelta: -2, log: 'Past mission accomplished.', missionComplete: 'past' }
+          ]
+        },
+        pastSuccessAlt: {
+          id: 'pastSuccessAlt',
+          desc: 'You secure the prototype and bring it to the Temporal Vault. The past is stable.',
+          choices: [
+            { text: 'RETURN TO HUB', nextStage: 'hub', paradoxDelta: 0, energyDelta: -2, log: 'Past mission complete.', missionComplete: 'past' }
+          ]
+        },
+        pastFail: {
+          id: 'pastFail',
+          desc: 'The past remains fractured. You barely escape with your life. No progress.',
+          choices: [
+            { text: 'RETURN TO HUB', nextStage: 'hub', paradoxDelta: 5, energyDelta: -5, log: 'Past mission failed. Try again later.' }
+          ]
+        },
+        // Present mission
+        presentIntro: {
+          id: 'presentIntro',
+          desc: '☯ 2026 NEOTOKYO ☯\nHackers leaked time circuit blueprints. Government raids imminent. Your move.',
+          choices: [
+            { text: 'HELP hackers escape', nextStage: 'presentHelp', paradoxDelta: 12, energyDelta: -8, log: 'Hackers flee.' },
+            { text: 'DELETE all files', nextStage: 'presentDelete', paradoxDelta: -5, energyDelta: -10, log: 'Files purging.' },
+            { text: 'ARREST hackers', nextStage: 'presentArrest', paradoxDelta: 6, energyDelta: -12, log: 'Hackers in custody.' }
+          ]
+        },
+        presentHelp: {
+          id: 'presentHelp',
+          desc: 'Hackers vanish, but one starts a time-cult in 2027. Paradox rises.',
+          choices: [
+            { text: 'Infiltrate cult', nextStage: 'presentSuccess', paradoxDelta: 10, energyDelta: -15, log: 'Cult neutralized. Success?', success: true },
+            { text: 'Return to hub', nextStage: 'presentFail', paradoxDelta: 15, energyDelta: -3, log: 'Cult grows. Failure.' }
+          ]
+        },
+        presentDelete: {
+          id: 'presentDelete',
+          desc: 'Files deleted, but a darknet backup exists. You trace it.',
+          choices: [
+            { text: 'Destroy backup', nextStage: 'presentSuccess', paradoxDelta: -5, energyDelta: -15, log: 'Backup wiped. Success!', success: true }
+          ]
+        },
+        presentArrest: {
+          id: 'presentArrest',
+          desc: 'You arrest hackers, but government starts "Project Chronos". Paradox.',
+          choices: [
+            { text: 'Infiltrate project', nextStage: 'presentSuccess', paradoxDelta: 12, energyDelta: -18, log: 'Project sabotaged. Success?', success: true },
+            { text: 'Abort', nextStage: 'presentFail', paradoxDelta: 8, energyDelta: -6, log: 'Failure.' }
+          ]
+        },
+        presentSuccess: {
+          id: 'presentSuccess',
+          desc: 'You neutralized the present threat. The timeline is stable.',
+          choices: [
+            { text: 'RETURN TO HUB', nextStage: 'hub', paradoxDelta: 0, energyDelta: -2, log: 'Present mission complete.', missionComplete: 'present' }
+          ]
+        },
+        presentFail: {
+          id: 'presentFail',
+          desc: 'Present remains unstable. No progress.',
+          choices: [
+            { text: 'RETURN TO HUB', nextStage: 'hub', paradoxDelta: 6, energyDelta: -4, log: 'Present mission failed.' }
+          ]
+        },
+        // Future mission
+        futureIntro: {
+          id: 'futureIntro',
+          desc: '✨ 2749 ORBITAL RING ✨\nTemporal reactor melting down. It could erase this timeline.',
+          choices: [
+            { text: 'SHUT DOWN with force', nextStage: 'futureShutdown', paradoxDelta: 15, energyDelta: -30, log: 'Brute force.' },
+            { text: 'REVERSE polarity', nextStage: 'futureReverse', paradoxDelta: 20, energyDelta: -10, log: 'Polarity reversed.' },
+            { text: 'EVACUATE', nextStage: 'futureFail', paradoxDelta: 30, energyDelta: -2, log: 'You flee. Failure.' }
+          ]
+        },
+        futureShutdown: {
+          id: 'futureShutdown',
+          desc: 'You overload dampeners. Reactor stops but shockwave fractures the ring. Paradox high.',
+          choices: [
+            { text: 'Emergency repair', nextStage: 'futureSuccess', paradoxDelta: 10, energyDelta: -25, log: 'You stabilize the ring. Success!', success: true }
+          ]
+        },
+        futureReverse: {
+          id: 'futureReverse',
+          desc: 'Polarity reversed – reactor becomes a stable wormhole. But it links to the Big Bang.',
+          choices: [
+            { text: 'Seal the wormhole', nextStage: 'futureSuccess', paradoxDelta: 15, energyDelta: -20, log: 'Wormhole sealed. Success?', success: true },
+            { text: 'Return to hub', nextStage: 'futureFail', paradoxDelta: 25, energyDelta: -5, log: 'You leave it open. Failure.' }
+          ]
+        },
+        futureSuccess: {
+          id: 'futureSuccess',
+          desc: 'Future reactor stabilized. The orbital ring is safe.',
+          choices: [
+            { text: 'RETURN TO HUB', nextStage: 'hub', paradoxDelta: 0, energyDelta: -2, log: 'Future mission complete.', missionComplete: 'future' }
+          ]
+        },
+        futureFail: {
+          id: 'futureFail',
+          desc: 'Future remains critical. You escape with damage.',
+          choices: [
+            { text: 'RETURN TO HUB', nextStage: 'hub', paradoxDelta: 10, energyDelta: -8, log: 'Future mission failed.' }
+          ]
+        },
+
+        // ---------- PREMIUM MISSION ----------
+        premiumIntro: {
+          id: 'premiumIntro',
+          desc: '🌀 NEXUS: TIME PRIME 🌀\nAll timelines converge here. A temporal storm is erasing history. Only by merging or severing the cores can you restore balance.',
+          choices: [
+            { text: 'MERGE the cores', nextStage: 'premiumMerge', paradoxDelta: 10, energyDelta: -15, log: 'You begin merging.' },
+            { text: 'SEVER the links', nextStage: 'premiumSever', paradoxDelta: 20, energyDelta: -10, log: 'Severing creates shockwaves.' }
+          ]
+        },
+        premiumMerge: {
+          id: 'premiumMerge',
+          desc: 'The cores merge, but a paradox echo appears. You must stabilize it.',
+          choices: [
+            { text: 'Absorb the echo', nextStage: 'premiumSuccess', paradoxDelta: -5, energyDelta: -25, log: 'Echo absorbed. Success!', success: true },
+            { text: 'Deflect the echo', nextStage: 'premiumFail', paradoxDelta: 15, energyDelta: -15, log: 'Echo rebounds – failure.' }
+          ]
+        },
+        premiumSever: {
+          id: 'premiumSever',
+          desc: 'You sever the links, but a rift opens to the Big Bang.',
+          choices: [
+            { text: 'Seal the rift', nextStage: 'premiumSuccess', paradoxDelta: 5, energyDelta: -30, log: 'Rift sealed. Success!', success: true },
+            { text: 'Escape', nextStage: 'premiumFail', paradoxDelta: 25, energyDelta: -10, log: 'You flee, leaving instability.' }
+          ]
+        },
+        premiumSuccess: {
+          id: 'premiumSuccess',
+          desc: 'The Nexus stabilizes. All timelines are now harmonized. You have achieved the ultimate victory!',
+          choices: [
+            { text: 'RETURN TO HUB', nextStage: 'hub', paradoxDelta: 0, energyDelta: -2, log: 'Premium mission complete. Reality saved.', missionComplete: 'premium' }
+          ]
+        },
+        premiumFail: {
+          id: 'premiumFail',
+          desc: 'The Nexus remains unstable. You retreat, but paradox spikes.',
+          choices: [
+            { text: 'RETURN TO HUB', nextStage: 'hub', paradoxDelta: 15, energyDelta: -8, log: 'Premium mission failed.' }
+          ]
+        }
+      };
+
+      // Load a specific mission by id (past, present, future, premium)
+      function loadMission(missionId) {
+        let introStage;
+        if (missionId === 'past') introStage = 'pastIntro';
+        else if (missionId === 'present') introStage = 'presentIntro';
+        else if (missionId === 'future') introStage = 'futureIntro';
+        else if (missionId === 'premium') introStage = 'premiumIntro';
+        else return;
+
+        state.location = missionId;
+        loadStage(introStage);
+      }
+
+      // Generic stage loader
+      function loadStage(stageId) {
+        if (stageId === 'hub') {
+          // All missions (including premium) complete -> victory
+          if (state.missions.past && state.missions.present && state.missions.future && state.missions.premium) {
+            state.location = 'victory';
+            document.getElementById('storyText').innerText = '🏆 ALL MISSIONS COMPLETE 🏆\n\nThe timeline is whole. You have saved reality. Well done, Guardian.';
+            document.getElementById('dynamicContent').innerHTML = '';
+            refreshUI();
+            return;
+          } else {
+            showHub();
+            return;
+          }
+        }
+
+        const stage = missionStages[stageId];
+        if (!stage) { showHub(); return; }
+
+        document.getElementById('storyText').innerText = stage.desc;
+        state.location = stageId;
+        
+        const container = document.getElementById('dynamicContent');
+        container.innerHTML = '';
+
+        // Create choice buttons
+        stage.choices.forEach(choice => {
+          const btn = document.createElement('button');
+          btn.className = 'choice-btn';
+          btn.innerText = choice.text;
+
+          btn.addEventListener('click', () => {
+            state.paradox = clamp(state.paradox + (choice.paradoxDelta || 0), 0, 100);
+            state.energy = clamp(state.energy + (choice.energyDelta || 0), 0, 100);
+            if (choice.log) state.log = choice.log;
+
+            if (choice.missionComplete) {
+              state.missions[choice.missionComplete] = true;
+              state.log = choice.log || `Mission ${choice.missionComplete} completed!`;
+            } else if (choice.success) {
+              if (stageId.startsWith('past')) state.missions.past = true;
+              else if (stageId.startsWith('present')) state.missions.present = true;
+              else if (stageId.startsWith('future')) state.missions.future = true;
+              else if (stageId.startsWith('premium')) state.missions.premium = true;
+            }
+
+            refreshUI();
+            if (checkGameOver()) return;
+
+            if (choice.nextStage) {
+              loadStage(choice.nextStage);
+            } else {
+              showHub();
+            }
+          });
+
+          container.appendChild(btn);
+        });
+
+        // Hint button
+        const hintBtn = document.createElement('button');
+        hintBtn.className = 'choice-btn hint-btn';
+        hintBtn.innerText = '🔮 HINT (costs 2⚡)';
+        hintBtn.addEventListener('click', () => {
+          showHint(stageId);
+        });
+        container.appendChild(hintBtn);
+
+        refreshUI();
+      }
+
+      // ---------- RENDER HUB (with store and mission cards) ----------
+      function showHub() {
+        state.location = 'hub';
+        document.getElementById('storyText').innerText = '⏚ TEMPORAL HUB ⏚\n\nThree major fractures detected. Choose a mission to stabilize. Paradox and energy are shared across all jumps. You can also purchase the PREMIUM NEXUS mission for ₹100.';
+
+        const container = document.getElementById('dynamicContent');
+        container.innerHTML = '';
+
+        // ----- Premium Store Panel (always visible) -----
+        const storeDiv = document.createElement('div');
+        storeDiv.className = 'store-panel';
+        storeDiv.innerHTML = `
+          <h2>✨ PREMIUM NEXUS ✨</h2>
+          <div style="display: flex; align-items: center; gap: 30px;">
+            <span style="font-size: 2rem; color: gold;">₹100</span>
+            <button class="buy-btn" id="buyPremiumBtn" ${state.premiumPurchased ? 'disabled' : ''}>
+              ${state.premiumPurchased ? 'OWNED' : 'BUY NOW'}
+            </button>
+          </div>
+        `;
+        container.appendChild(storeDiv);
+
+        // Purchase handler
+        setTimeout(() => {
+          document.getElementById('buyPremiumBtn')?.addEventListener('click', () => {
+            if (state.premiumPurchased) return;
+            // Simulate payment – prompt user
+            if (confirm('Simulated payment: Pay ₹100 for Premium Nexus? (Click OK to simulate purchase)')) {
+              state.premiumPurchased = true;
+              state.log = 'Premium Nexus unlocked! You can now access it.';
+              refreshUI();
+              showHub(); // re-render hub to update card
+            }
+          });
+        }, 10);
+
+        // ----- Mission Cards -----
+        const baseMissions = [
+          { id: 'past', label: '1923 · CHICAGO', desc: 'Assassination threat' },
+          { id: 'present', label: '2026 · NEOTOKYO', desc: 'Hacker leak' },
+          { id: 'future', label: '2749 · ORBITAL', desc: 'Reactor meltdown' }
+        ];
+
+        const grid = document.createElement('div');
+        grid.className = 'mission-grid';
+
+        baseMissions.forEach(m => {
+          const completed = state.missions[m.id];
+          const card = document.createElement('div');
+          card.className = `mission-card ${completed ? 'completed' : ''}`;
+
+          card.innerHTML = `
+            <h3>${m.label}</h3>
+            <p style="margin-bottom: 20px;">${m.desc}</p>
+            <button ${completed ? 'disabled' : ''} data-mission="${m.id}">${completed ? '✓ STABILIZED' : '⚡ JUMP'}</button>
+          `;
+          grid.appendChild(card);
+        });
+
+        // Premium mission card – only enabled if purchased
+        const premiumCompleted = state.missions.premium;
+        const premiumCard = document.createElement('div');
+        premiumCard.className = `mission-card premium ${premiumCompleted ? 'completed' : ''} ${!state.premiumPurchased ? 'locked' : ''}`;
+        premiumCard.innerHTML = `
+          <h3>🌀 NEXUS · PRIME</h3>
+          <p style="margin-bottom: 20px;">Convergence of all timelines</p>
+          <button ${premiumCompleted || !state.premiumPurchased ? 'disabled' : ''} data-mission="premium" id="premiumJumpBtn">
+            ${premiumCompleted ? '✓ MASTERED' : (state.premiumPurchased ? '⚡ ENTER NEXUS' : '🔒 NEED PURCHASE')}
+          </button>
+        `;
+        grid.appendChild(premiumCard);
+        container.appendChild(grid);
+
+        // Attach event listeners to mission buttons
+        document.querySelectorAll('.mission-card button[data-mission]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const missionId = e.target.dataset.mission;
+            if (state.missions[missionId]) return;
+            // Deduct energy to jump
+            state.energy = clamp(state.energy - 5, 0, 100);
+            state.log = `Jumping to ${missionId} timeline...`;
+            refreshUI();
+            if (checkGameOver()) return;
+            loadMission(missionId);
+          });
+        });
+
+        refreshUI();
+      }
+
+      // ---------- RESET FUNCTION ----------
+      function resetGame() {
+        state = {
+          location: 'hub',
+          paradox: 22,
+          energy: 85,
+          missions: { past: false, present: false, future: false, premium: false },
+          premiumPurchased: false,
+          log: 'Timeline reinitialized.'
+        };
+        saveState();
+        showHub();
+        refreshUI();
+      }
+
+      // ---------- INITIALISE (after welcome) ----------
+      loadState();
+      document.getElementById('resetBtn').addEventListener('click', resetGame);
+
+      // Game will start after welcome screen
+    })();
+  </script>
+</body>
+</html>
